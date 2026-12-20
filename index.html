@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Observatoire Submersion - Langue de Barbarie (Saint-Louis)</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        html, body, #map {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #commande-opacite {
+            position: absolute;
+            top: 75px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            font-family: sans-serif;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="commande-opacite">
+    <label for="slider-opacite">
+        <b>Opacité WMS : <span id="valeur-opacite">60%</span></b>
+    </label><br>
+    <input type="range" id="slider-opacite" min="0" max="1" step="0.1" value="0.6" style="width: 100%; margin-top: 6px;">
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // 1. Initialisation de la carte centrée sur la Langue de Barbarie (Saint-Louis)
+    var map = L.map('map').setView([15.995, -16.510], 12);
+
+    // 2. Définition des deux fonds de carte (Plan OSM et Vue Satellite Esri)
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    });
+
+    var esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '© Esri'
+    }).addTo(map); // Vue satellite active par défaut
+
+    // 3. Couche WMS d'aléa / topographie (serveur fourni par le professeur)
+    var coucheWMSAleas = L.tileLayer.wms("https://www.mundialis.de/geoserver/wms", {
+        layers: 'TOPO-OSM-WMS',
+        format: 'image/png',
+        transparent: true,
+        opacity: 0.6,
+        attribution: 'WMS © Mundialis / GeoServer'
+    }).addTo(map);
+
+    // 4. Chargement de la couche GeoJSON des zones vulnérables (Saint-Louis)
+    var coucheZonesVulnerables = L.layerGroup().addTo(map);
+
+    function couleurRisque(niveau) {
+        if (!niveau) return '#3388ff';
+        var val = niveau.toLowerCase();
+        if (val === 'fort') return '#e74c3c';     // Rouge
+        if (val === 'moyen') return '#f39c12';    // Orange
+        return '#27ae60';                         // Vert (Faible)
+    }
+
+    fetch('data/zones_vulnerables.geojson')
+        .then(function(response) {
+            if (!response.ok) {
+                throw new Error("Impossible de charger data/zones_vulnerables.geojson");
+            }
+            return response.json();
+        })
+        .then(function(data) {
+            var geojsonLayer = L.geoJSON(data, {
+                pointToLayer: function(feature, latlng) {
+                    return L.circleMarker(latlng, {
+                        radius: 8,
+                        fillColor: couleurRisque(feature.properties.niveau_risque),
+                        color: '#ffffff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.9
+                    });
+                },
+                style: function(feature) {
+                    return {
+                        color: couleurRisque(feature.properties.niveau_risque),
+                        weight: 2,
+                        fillOpacity: 0.4
+                    };
+                },
+                onEachFeature: function(feature, layer) {
+                    var nom = feature.properties.nom || "Infrastructure exposée";
+                    var risque = feature.properties.niveau_risque || "Non précisé";
+                    layer.bindPopup(
+                        "<b>" + nom + "</b><br>" +
+                        "Niveau de risque : <b>" + risque + "</b>"
+                    );
+                }
+            }).addTo(coucheZonesVulnerables);
+        })
+        .catch(function(err) {
+            console.error("Erreur GeoJSON :", err);
+        });
+
+    // 5. Sélecteur de couches (L.control.layers)
+    var fondsDeCarte = {
+        "Vue Satellite (Esri World Imagery)": esriSatellite,
+        "Plan de ville (OpenStreetMap)": osm
+    };
+
+    var couchesSuperposees = {
+        "Aléa / Topographie (WMS)": coucheWMSAleas,
+        "Zones vulnérables - Saint-Louis (GeoJSON)": coucheZonesVulnerables
+    };
+
+    L.control.layers(fondsDeCarte, couchesSuperposees).addTo(map);
+
+    // 6. Contrôle dynamique de l'opacité en temps réel
+    var slider = document.getElementById('slider-opacite');
+    var affichageValeur = document.getElementById('valeur-opacite');
+
+    slider.addEventListener('input', function(e) {
+        var nouvelleOpacite = parseFloat(e.target.value);
+        coucheWMSAleas.setOpacity(nouvelleOpacite);
+        affichageValeur.textContent = Math.round(nouvelleOpacite * 100) + "%";
+    });
+</script>
+
+</body>
+</html>
