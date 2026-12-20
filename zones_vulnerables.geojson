@@ -1,0 +1,11 @@
+{
+"type": "FeatureCollection",
+"name": "zones_vulnerables",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": null, "niveau_risque": "Fort", "nom": "Brèche et village de Doun Baba Dièye" }, "geometry": { "type": "Point", "coordinates": [ -16.502746453728872, 15.94677736196053 ] } },
+{ "type": "Feature", "properties": { "id": null, "niveau_risque": "Fort", "nom": "Habitations côtières de Guet Ndar" }, "geometry": { "type": "Point", "coordinates": [ -16.509347282668664, 16.023564255582865 ] } },
+{ "type": "Feature", "properties": { "id": null, "niveau_risque": "Moyen", "nom": "Quai de pêche et zone touristique" }, "geometry": { "type": "Point", "coordinates": [ -16.509145825895715, 16.010509058318171 ] } },
+{ "type": "Feature", "properties": { "id": null, "niveau_risque": "Faible", "nom": "Zone urbaine en retrait (Sor)" }, "geometry": { "type": "Point", "coordinates": [ -16.494548276179707, 16.026022356597668 ] } }
+]
+}
